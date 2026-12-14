@@ -110,12 +110,12 @@ export default function Pages() {
 
       const ctaMap: Record<string, { text: string; count: number }> = {};
       pageCtas.forEach((c: any) => {
-        const text = c.button_text || c.button_id || "Botão";
-        const key = c.button_id || text;
+        const text = (c.button_text || c.button_id || "Botão").trim();
+        const key = (c.button_id || text).trim();
         if (!ctaMap[key]) ctaMap[key] = { text, count: 0 };
         ctaMap[key].count++;
       });
-      const topCtas = Object.values(ctaMap).sort((a, b) => b.count - a.count).slice(0, 5);
+      const topCtas = Object.values(ctaMap).sort((a, b) => b.count - a.count);
 
       const srcMap: Record<string, number> = {};
       pageLeads.forEach((l: any) => {
@@ -313,10 +313,10 @@ export default function Pages() {
   }).then(r=>r.json()).then(function(d){
     window.__nxLeadId=d.lead_id;
     function getCtaLabel(el){
-      var t=el.innerText||el.textContent||"";t=t.trim().substring(0,80);
+      var t=(el.innerText||el.textContent||"").replace(/\s+/g," ").trim().substring(0,300);
       if(t)return t;
-      if(el.title)return el.title;
-      if(el.getAttribute("aria-label"))return el.getAttribute("aria-label");
+      if(el.title)return el.title.trim().substring(0,300);
+      if(el.getAttribute("aria-label"))return el.getAttribute("aria-label").trim().substring(0,300);
       var parent=el.closest("[class*=testimon],[class*=review],[class*=slider],[class*=carousel],[class*=swiper]");
       if(parent){
         var cls=(el.className||"").toLowerCase();
@@ -325,7 +325,7 @@ export default function Pages() {
         var svg=el.querySelector("svg");
         if(svg)return "Slider Navigation";
       }
-      if(el.tagName==="A"&&el.href)return "Link: "+el.href.substring(0,50);
+      if(el.tagName==="A"&&el.href)return "Link: "+el.href.substring(0,200);
       return el.tagName==="BUTTON"?"Botão":"Link";
     }
     document.querySelectorAll("a,button,[data-cta]").forEach(function(el){
@@ -508,56 +508,70 @@ export default function Pages() {
                       { icon: MousePointerClick, label: "Cliques CTA", value: m.clicks },
                       { icon: ShoppingCart, label: "Vendas", value: m.sales, highlight: true },
                       { icon: BarChart3, label: "Conversão", value: `${m.conversionRate.toFixed(1)}%` },
-                      { icon: TrendingUp, label: "CTA Top", value: m.topCtas[0]?.text || "—", truncate: true },
+                      { icon: TrendingUp, label: "CTA Top", value: m.topCtas[0]?.text || "—", isText: true },
                     ].map((kpi, i) => (
-                      <div key={i} className="flex items-center gap-3 rounded-lg bg-secondary/50 p-3 hover:shadow-[0_0_15px_hsl(150_100%_50%/0.1)] transition-all duration-300">
+                      <div key={i} className={`flex items-center gap-3 rounded-lg bg-secondary/50 p-3 hover:shadow-[0_0_15px_hsl(150_100%_50%/0.1)] transition-all duration-300 ${kpi.isText ? "col-span-2 sm:col-span-1" : ""}`}>
                         <kpi.icon className="h-5 w-5 text-primary flex-shrink-0" />
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <p className="text-xs text-muted-foreground">{kpi.label}</p>
-                          <p className={`font-display text-lg font-bold ${kpi.truncate ? "text-sm truncate max-w-[100px]" : ""} ${kpi.highlight ? "text-primary" : ""}`}>{kpi.value}</p>
+                          <p className={`font-display font-bold ${kpi.isText ? "text-xs sm:text-sm leading-snug break-words whitespace-normal" : "text-lg"} ${kpi.highlight ? "text-primary" : ""}`}>{kpi.value}</p>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="space-y-4">
                     {m.topCtas.length > 0 && (
                       <div>
-                        <p className="mb-2 text-sm font-medium text-muted-foreground flex items-center gap-1"><MousePointerClick className="h-3 w-3" /> Top CTAs</p>
-                        <div className="space-y-1">
+                        <p className="mb-2 text-sm font-medium text-muted-foreground flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1">
+                            <MousePointerClick className="h-3.5 w-3.5" /> Todos os CTAs ({m.topCtas.length})
+                          </span>
+                          <span className="text-xs font-mono text-foreground/80">
+                            Total: {m.topCtas.reduce((acc, cta) => acc + cta.count, 0)} cliques
+                          </span>
+                        </p>
+                        <div className="space-y-1.5">
                           {m.topCtas.map((cta, i) => (
-                            <div key={i} className="flex items-center justify-between rounded bg-secondary/30 px-2 py-1">
-                              <span className="text-sm truncate max-w-[150px]">{cta.text}</span>
-                              <Badge variant="outline" className="border-border text-xs">{cta.count}</Badge>
+                            <div key={i} className="flex items-start justify-between gap-3 rounded bg-secondary/30 px-3 py-2">
+                              <span className="text-sm text-foreground break-words whitespace-normal flex-1 min-w-0 leading-snug">
+                                {cta.text}
+                              </span>
+                              <Badge variant="outline" className="border-border text-xs shrink-0 mt-0.5">{cta.count}</Badge>
                             </div>
                           ))}
                         </div>
                       </div>
                     )}
-                    {m.utmSources.length > 0 && (
-                      <div>
-                        <p className="mb-2 text-sm font-medium text-muted-foreground flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Origens</p>
-                        <div className="space-y-1">
-                          {m.utmSources.map((s, i) => (
-                            <div key={i} className="flex items-center justify-between rounded bg-secondary/30 px-2 py-1">
-                              <span className="text-sm truncate max-w-[150px]">{s.source}</span>
-                              <Badge variant="outline" className="border-border text-xs">{s.count}</Badge>
+
+                    {(m.utmSources.length > 0 || m.countries.length > 0) && (
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {m.utmSources.length > 0 && (
+                          <div>
+                            <p className="mb-2 text-sm font-medium text-muted-foreground flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Origens</p>
+                            <div className="space-y-1">
+                              {m.utmSources.map((s, i) => (
+                                <div key={i} className="flex items-center justify-between gap-2 rounded bg-secondary/30 px-2.5 py-1.5">
+                                  <span className="text-sm break-words whitespace-normal flex-1 min-w-0">{s.source}</span>
+                                  <Badge variant="outline" className="border-border text-xs shrink-0">{s.count}</Badge>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {m.countries.length > 0 && (
-                      <div>
-                        <p className="mb-2 text-sm font-medium text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> Localização</p>
-                        <div className="space-y-1">
-                          {m.countries.map((c, i) => (
-                            <div key={i} className="flex items-center justify-between rounded bg-secondary/30 px-2 py-1">
-                              <span className="text-sm truncate max-w-[150px]">{c.country}{c.city ? ` — ${c.city}` : ""}</span>
-                              <Badge variant="outline" className="border-border text-xs">{c.count}</Badge>
+                          </div>
+                        )}
+                        {m.countries.length > 0 && (
+                          <div>
+                            <p className="mb-2 text-sm font-medium text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> Localização</p>
+                            <div className="space-y-1">
+                              {m.countries.map((c, i) => (
+                                <div key={i} className="flex items-center justify-between gap-2 rounded bg-secondary/30 px-2.5 py-1.5">
+                                  <span className="text-sm break-words whitespace-normal flex-1 min-w-0">{c.country}{c.city ? ` — ${c.city}` : ""}</span>
+                                  <Badge variant="outline" className="border-border text-xs shrink-0">{c.count}</Badge>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
